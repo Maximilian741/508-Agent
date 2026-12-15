@@ -76,6 +76,9 @@ def _build_synthetic_docx(path: Path) -> dict:
 
     # Plain paragraph so there is body text in the tree.
     doc.add_paragraph("This is a plain paragraph used as filler.")
+    # A real lead-in, so the offline heuristic has a genuine description to
+    # use (an unrelated neighbouring sentence is no longer used as alt text).
+    doc.add_paragraph("Figure 1 shows the red project logo:")
 
     # Image with no alt text — must succeed (Pillow is a hard dep of the
     # picture path). If this raises, the test should FAIL, not degrade.

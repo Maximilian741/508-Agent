@@ -177,7 +177,10 @@ class HeuristicProvider(SemanticInferenceProvider):
             location = f"slide {slide}"
         nearby_text = _slugify(str(payload.get("context") or payload.get("caption") or ""))
         if nearby_text:
-            text = f"{label} — {nearby_text}"
+            # The caption IS the description. Prefixing the internal node id
+            # ("Image docx-img-1 — ...") leaked an id into what a screen
+            # reader announces.
+            text = nearby_text
         else:
             text = f"{label} shown in {location}."
         return InferenceResult(text=text, confidence=0.4, provider=self.name)
