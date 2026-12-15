@@ -87,6 +87,9 @@ def main() -> int:  # noqa: PLR0915
     )
     d.add_heading("Background", level=1)
     d.add_heading("Detailed Findings", level=3)  # heading JUMP 1 -> 3
+    # A figure lead-in: the only neighbouring text the offline heuristic will
+    # use as alt (an unrelated body paragraph no longer becomes alt text).
+    d.add_paragraph("Figure 1 shows regional programme results:")
     d.add_picture(str(png))  # image with no alt text
     d.add_paragraph("Key priorities for next quarter:")
     d.add_paragraph("- expand the access audit programme")  # typed fake list

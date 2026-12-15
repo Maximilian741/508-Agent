@@ -1,4 +1,7 @@
 fastapi==0.115.7
+# Required by FastAPI for every UploadFile/Form route (all uploads). Without it
+# the app refuses to start.
+python-multipart==0.0.20
 uvicorn==0.30.6
 pydantic==2.8.2
 pypdf==4.2.0
@@ -15,3 +18,6 @@ boto3==1.35.66
 psycopg[binary]==3.2.3
 alembic==1.14.0
 pyjwt==2.9.0
+# verify_live_site (the GO-LIVE go/no-go check) runs INSIDE the backend
+# container, so its HTTP client has to ship in the image.
+httpx==0.28.1

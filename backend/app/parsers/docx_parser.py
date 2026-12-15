@@ -1240,14 +1240,24 @@ def _docx_row_is_header(row) -> bool:
     return bool(populated) and all(_cell_text_is_bold(c) for c in populated)
 
 
+_FIGURE_LEAD_IN = re.compile(
+    r"(^\s*(figure|fig\.|chart|graph|map|photo|photograph|picture|image|diagram|"
+    r"illustration|logo|seal|table)\b)|(\b(shows?|illustrates?|depicts?|pictured|below)\b)|(:\s*$)",
+    re.IGNORECASE,
+)
+
+
 def _image_context_for_paragraph(paragraph, own_text: str) -> Optional[str]:
     """Nearby human text describing a picture in ``paragraph``, or None.
 
     1. The NEXT paragraph if it is Word's Caption style (that is how Word
        itself associates a caption with a picture).
     2. The picture paragraph's own text (an inline image in a sentence).
-    3. The nearest PRECEDING paragraph with at least three words (a lead-in
-       such as "Figure 2 shows quarterly revenue by region:").
+    3. The nearest PRECEDING paragraph, but only when it reads as a lead-in
+       to a picture ("Figure 2 shows quarterly revenue by region:", "Map of
+       the project area"). Any other neighbour (a meeting time, a body
+       sentence) is not a description of the image and used to be written
+       as its alt text; those images now go to AI or manual review.
     Only ever text a human wrote near the image — never a filename.
     """
     p_el = paragraph._p  # noqa: SLF001
@@ -1265,7 +1275,7 @@ def _image_context_for_paragraph(paragraph, own_text: str) -> Optional[str]:
         if prev.tag == qn("w:p"):
             txt = " ".join("".join(t.text or "" for t in prev.iter(qn("w:t"))).split())
             if len(txt.split()) >= 3:
-                return txt[:200]
+                return txt[:200] if _FIGURE_LEAD_IN.search(txt) else None
             hops += 1
         prev = prev.getprevious()
     return None

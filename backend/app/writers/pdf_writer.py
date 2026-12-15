@@ -28,6 +28,7 @@ from typing import Any, Dict, List
 from pypdf import PdfReader, PdfWriter
 from pypdf.generic import (
     ArrayObject,
+    BooleanObject,
     DecodedStreamObject,
     DictionaryObject,
     IndirectObject,
@@ -42,7 +43,7 @@ from app.models.accessibility import (
     iter_reading_order,
 )
 from app.parsers.pdf_parser import derive_pdf_field_label, iter_acroform_fields
-from app.pdf.ua_tagger import tag_pdf
+from app.pdf.ua_tagger import _xmp_packet, tag_pdf
 
 logger = logging.getLogger(__name__)
 
@@ -102,6 +103,29 @@ def write_remediated_pdf(
             writer.add_metadata(existing_metadata)
         except Exception as exc:
             skipped.append({"target_id": "document", "reason": f"failed_to_write_metadata: {exc}"})
+
+        # A title in /Info alone does not satisfy PDF/UA 7.1 or WCAG 2.4.2 in
+        # practice: viewers show the FILENAME unless /DisplayDocTitle is true,
+        # and PDF/UA validators read dc:title from the XMP stream. tag_pdf()
+        # does both, but only when tagging was approved; an already-tagged PDF
+        # whose only fix was its title used to ship without them (veraPDF:
+        # 7.1-8 and 7.1-10 failed on a LibreOffice export). Additive and safe.
+        if title:
+            try:
+                catalog = writer._root_object  # noqa: SLF001
+                vp = catalog.get("/ViewerPreferences")
+                vp = vp.get_object() if vp is not None else None
+                if not isinstance(vp, DictionaryObject):
+                    vp = DictionaryObject()
+                    catalog[NameObject("/ViewerPreferences")] = vp
+                vp[NameObject("/DisplayDocTitle")] = BooleanObject(True)
+                meta = DecodedStreamObject()
+                meta.set_data(_xmp_packet(str(title), language))
+                meta[NameObject("/Type")] = NameObject("/Metadata")
+                meta[NameObject("/Subtype")] = NameObject("/XML")
+                catalog[NameObject("/Metadata")] = writer._add_object(meta)  # noqa: SLF001
+            except Exception as exc:  # pragma: no cover - defensive
+                skipped.append({"target_id": "document", "reason": f"failed_to_write_title_metadata: {exc}"})
 
         # /Lang lives on the Catalog, not /Info.
         if language:

@@ -63,7 +63,7 @@ def _docx_with_shared_logo(path: Path) -> None:
     d = docx.Document()
     d.add_paragraph("Company report with a repeated logo, and a caption for context.")
     for i in range(4):
-        d.add_paragraph(f"Section {i} caption text near the logo")
+        d.add_paragraph(f"Figure {i}: company logo near section {i}")
         d.add_picture(str(png), width=Inches(0.5))
     d.save(str(path))
     # Give instances 0 and 2 a HUMAN-written alt; leave 1 and 3 blank.

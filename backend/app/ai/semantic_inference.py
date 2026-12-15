@@ -177,7 +177,10 @@ class HeuristicProvider(SemanticInferenceProvider):
             location = f"slide {slide}"
         nearby_text = _slugify(str(payload.get("context") or payload.get("caption") or ""))
         if nearby_text:
-            text = f"{label} — {nearby_text}"
+            # The caption IS the description. Prefixing the internal node id
+            # ("Image docx-img-1 — ...") leaked an id into what a screen
+            # reader announces.
+            text = nearby_text
         else:
             text = f"{label} shown in {location}."
         return InferenceResult(text=text, confidence=0.4, provider=self.name)
@@ -266,7 +269,9 @@ class HeuristicProvider(SemanticInferenceProvider):
 
 
 _ANTHROPIC_URL = "https://api.anthropic.com/v1/messages"
-_ANTHROPIC_DEFAULT_MODEL = "claude-haiku-4-5-20251001"
+# Haiku 5.5 lists at $0.10/$0.50 per million tokens (Dec 2026), a tenth of
+# Haiku 4.5. Override with ANTHROPIC_MODEL.
+_ANTHROPIC_DEFAULT_MODEL = "claude-haiku-5-5"
 
 
 class ClaudeProvider(SemanticInferenceProvider):
@@ -667,6 +672,7 @@ _MODEL_PRICES_USD_PER_M_TOKENS: Dict[str, tuple[float, float]] = {
     "claude-sonnet-4-5": (3.0, 15.0),
     "claude-3-5-sonnet-20241022": (3.0, 15.0),
     "claude-3-5-sonnet-20240620": (3.0, 15.0),
+    "claude-haiku-5-5": (0.10, 0.50),
     "claude-haiku-4-5-20251001": (1.0, 5.0),
     "claude-3-5-haiku-20241022": (1.0, 5.0),
     "claude-3-haiku-20240307": (0.25, 1.25),
